@@ -1,0 +1,89 @@
+name: Publish to NuGet.org
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Build, pack, and publish
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # Required for NuGet Trusted Publishing (OIDC)
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Validate tag matches project version
+        run: |
+          tag_version="${GITHUB_REF_NAME#v}"
+          project_version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/DotnetWrapped/DotnetWrapped.csproj | head -n 1 | tr -d '\r')"
+
+          echo "Tag version:     $tag_version"
+          echo "Project version: $project_version"
+
+          if [[ ! "$tag_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag '$GITHUB_REF_NAME' is not a valid v-prefixed SemVer tag."
+            exit 1
+          fi
+
+          if [[ "$tag_version" != "$project_version" ]]; then
+            echo "::error::Tag '$GITHUB_REF_NAME' does not match <Version>$project_version</Version> in DotnetWrapped.csproj."
+            exit 1
+          fi
+
+      - name: Restore
+        run: dotnet restore DotnetWrapped.slnx
+
+      - name: Test
+        run: dotnet test DotnetWrapped.slnx --configuration Release --no-restore
+
+      - name: Pack
+        run: >
+          dotnet pack src/DotnetWrapped/DotnetWrapped.csproj
+          --configuration Release
+          --no-restore
+          --output artifacts/nupkg
+
+      - name: Verify package
+        run: |
+          set -euo pipefail
+          mapfile -t packages < <(find artifacts/nupkg -maxdepth 1 -name '*.nupkg' -print)
+          if [[ ${#packages[@]} -ne 1 ]]; then
+            echo "::error::Expected exactly one .nupkg, found ${#packages[@]}."
+            exit 1
+          fi
+
+          package="${packages[0]}"
+          echo "Package: $package"
+          unzip -l "$package" | grep -q 'README.md'
+          unzip -p "$package" dotnet-wrapped.nuspec | grep -q '<readme>README.md</readme>'
+          unzip -p "$package" README.md | grep -q 'raw.githubusercontent.com/drmathias/dotnet-wrapped/main/docs/images/output.png'
+          echo "Package contains the NuGet README and raw GitHub image links."
+
+      - name: NuGet login (OIDC to temporary API key)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Push to NuGet.org
+        run: >
+          dotnet nuget push "artifacts/nupkg/*.nupkg"
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate

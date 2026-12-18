@@ -13,10 +13,14 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>dotnet-wrapped</ToolCommandName>
     <PackageId>dotnet-wrapped</PackageId>
-    <Version>0.11.0</Version>
+    <Version>1.0.0-rc.1</Version>
     <Authors>Adam Shirt</Authors>
     <Description>Local-first year-in-code report and shareable SVG card for your Git repositories, built with AnyCLI and backed by SQLite.</Description>
     <PackageTags>git;cli;dotnet-tool;sqlite;developer-tools</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/drmathias/dotnet-wrapped</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/drmathias/dotnet-wrapped</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
   </PropertyGroup>
 
   <ItemGroup>
@@ -26,6 +30,7 @@
     <EmbeddedResource Include="Assets/Fonts/cascadia-code-latin-700-normal.woff2"
                       LogicalName="DotnetWrapped.Fonts.CascadiaCode-Bold.woff2" />
     <None Include="Assets/Fonts/LICENSE.txt" Pack="true" PackagePath="licenses/CascadiaCode-OFL.txt" />
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
   <ItemGroup>

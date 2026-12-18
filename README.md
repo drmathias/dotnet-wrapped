@@ -8,8 +8,8 @@ Everything stays on your machine — no GitHub token, no cloud account, no telem
 
 ## Output
 
-![dotnet wrapped terminal output](docs/images/output.png)
+![dotnet wrapped terminal output](https://raw.githubusercontent.com/drmathias/dotnet-wrapped/main/docs/images/output.png)
 
 ## Shareable card
 
-![dotnet wrapped shareable card](docs/images/card.png)
+![dotnet wrapped shareable card](https://raw.githubusercontent.com/drmathias/dotnet-wrapped/main/docs/images/card.png)

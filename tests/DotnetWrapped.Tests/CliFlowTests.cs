@@ -50,8 +50,6 @@ public sealed partial class CliFlowTests
         Assert.Equal(0, card.ExitCode);
         Assert.True(File.Exists(cardPath));
         var svg = await File.ReadAllTextAsync(cardPath);
-        // The card uses the restrained TUI style: prompt header, embedded
-        // Cascadia Code, one accent colour, and green/red only for +/- lines.
         Assert.Contains("2026 in code", svg);
         Assert.Contains("dotnet wrapped --year 2026", svg);
         Assert.Contains("Repositories", svg);
@@ -272,7 +270,7 @@ public sealed partial class CliFlowTests
         var result = await RunAsync(provider, "--version");
 
         Assert.Equal(0, result.ExitCode);
-        Assert.Matches(@"^\d+\.\d+\.\d+$", global::BuildInfo.Version);
+        Assert.Matches(@"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$", global::BuildInfo.Version);
         Assert.Equal(global::BuildInfo.Version, result.Output.Trim());
     }
 
