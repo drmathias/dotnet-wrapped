@@ -71,9 +71,12 @@ jobs:
           package="${packages[0]}"
           echo "Package: $package"
           unzip -l "$package" | grep -q 'README.md'
+          unzip -l "$package" | grep -q 'tools/net10.0/any/DotnetWrapped.dll'
+          unzip -l "$package" | grep -q 'tools/net11.0/any/DotnetWrapped.dll'
           unzip -p "$package" dotnet-wrapped.nuspec | grep -q '<readme>README.md</readme>'
+          unzip -p "$package" dotnet-wrapped.nuspec | grep -q '<license type="expression">MIT</license>'
           unzip -p "$package" README.md | grep -q 'raw.githubusercontent.com/drmathias/dotnet-wrapped/main/docs/images/output.png'
-          echo "Package contains the NuGet README and raw GitHub image links."
+          echo "Package contains net10.0 and net11.0 tools, the MIT license, the NuGet README, and raw GitHub image links."
 
       - name: NuGet login (OIDC to temporary API key)
         id: login
