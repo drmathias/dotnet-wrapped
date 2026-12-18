@@ -1,5 +1,7 @@
-using System.Diagnostics;
 using System.Text;
+
+using CliWrap;
+using CliWrap.Buffered;
 
 namespace DotnetWrapped.Services;
 
@@ -12,58 +14,24 @@ public static class GitCli
         IReadOnlyList<string> arguments,
         CancellationToken cancellationToken)
     {
-        var startInfo = new ProcessStartInfo("git")
-        {
-            WorkingDirectory = workingDirectory,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-
-        startInfo.ArgumentList.Add("-c");
-        startInfo.ArgumentList.Add("core.quotepath=false");
-        startInfo.ArgumentList.Add("-c");
-        startInfo.ArgumentList.Add("safe.directory=*");
-
-        foreach (var argument in arguments)
-        {
-            startInfo.ArgumentList.Add(argument);
-        }
-
-        startInfo.Environment["GIT_TERMINAL_PROMPT"] = "0";
-        startInfo.Environment["GIT_OPTIONAL_LOCKS"] = "0";
-        startInfo.Environment["LC_ALL"] = "C";
-
-        using var process = new Process { StartInfo = startInfo };
-        process.Start();
-
-        var standardOutput = process.StandardOutput.ReadToEndAsync(cancellationToken);
-        var standardError = process.StandardError.ReadToEndAsync(cancellationToken);
-
-        try
-        {
-            await process.WaitForExitAsync(cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            try
+        var result = await CliWrap.Cli.Wrap("git")
+            .WithArguments(args =>
             {
-                process.Kill(entireProcessTree: true);
-            }
-            catch (InvalidOperationException)
-            {
-                // The process already exited.
-            }
+                args.Add("-c").Add("core.quotepath=false");
+                args.Add("-c").Add("safe.directory=*");
+                foreach (var argument in arguments)
+                {
+                    args.Add(argument);
+                }
+            })
+            .WithWorkingDirectory(workingDirectory)
+            .WithEnvironmentVariables(environment => environment
+                .Set("GIT_TERMINAL_PROMPT", "0")
+                .Set("GIT_OPTIONAL_LOCKS", "0")
+                .Set("LC_ALL", "C"))
+            .WithValidation(CommandResultValidation.None)
+            .ExecuteBufferedAsync(Encoding.UTF8, Encoding.UTF8, cancellationToken);
 
-            throw;
-        }
-
-        return new GitResult(
-            process.ExitCode,
-            await standardOutput,
-            await standardError);
+        return new GitResult(result.ExitCode, result.StandardOutput, result.StandardError);
     }
 }
