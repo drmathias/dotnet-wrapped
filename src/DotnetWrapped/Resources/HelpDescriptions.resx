@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <!-- Command descriptions -->
+  <data name="ScanCommandDescription" xml:space="preserve">
+    <value>Index local git repositories into SQLite</value>
+  </data>
+  <data name="ShowCommandDescription" xml:space="preserve">
+    <value>Show your year in code</value>
+  </data>
+  <data name="CardCommandDescription" xml:space="preserve">
+    <value>Export a shareable SVG card</value>
+  </data>
+  <data name="ReposCommandDescription" xml:space="preserve">
+    <value>List indexed repositories</value>
+  </data>
+
+  <!-- scan options -->
+  <data name="ScanPathDescription" xml:space="preserve">
+    <value>Folder to scan for git repositories (defaults to the current directory)</value>
+  </data>
+  <data name="ScanMaxDepthDescription" xml:space="preserve">
+    <value>How many folder levels deep to search for repositories</value>
+  </data>
+  <data name="ScanAuthorsDescription" xml:space="preserve">
+    <value>Only index this author email (repeatable). Defaults to each repo's configured git email</value>
+  </data>
+  <data name="ScanExcludesDescription" xml:space="preserve">
+    <value>Extra file glob to exclude from line counts (repeatable)</value>
+  </data>
+  <data name="ScanFullDescription" xml:space="preserve">
+    <value>Re-read the full git history instead of only commits since the last scan</value>
+  </data>
+
+  <!-- show and card options -->
+  <data name="ReportYearDescription" xml:space="preserve">
+    <value>Year to show (defaults to the current year)</value>
+  </data>
+  <data name="ReportAllTimeDescription" xml:space="preserve">
+    <value>Include every indexed commit instead of a single year</value>
+  </data>
+  <data name="ReportAuthorDescription" xml:space="preserve">
+    <value>Only include this author email (repeatable)</value>
+  </data>
+  <data name="ReportRepositoryDescription" xml:space="preserve">
+    <value>Only include repositories whose name contains this text</value>
+  </data>
+  <data name="CardOutputDescription" xml:space="preserve">
+    <value>Output SVG path (defaults to dotnetwrapped-&lt;year&gt;.svg in the current directory)</value>
+  </data>
+
+  <!-- repos options -->
+  <data name="ReposFullPathsDescription" xml:space="preserve">
+    <value>Show full repository paths instead of compact ~/ paths</value>
+  </data>
+
+  <!-- application messages -->
+  <data name="OperationCancelled" xml:space="preserve">
+    <value>Operation cancelled</value>
+  </data>
+</root>

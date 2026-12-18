@@ -1,0 +1,58 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>DotnetWrapped</AssemblyName>
+    <RootNamespace>DotnetWrapped</RootNamespace>
+    <InvariantGlobalization>false</InvariantGlobalization>
+
+    <!-- Makes this project installable as a global dotnet tool. -->
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>dotnet-wrapped</ToolCommandName>
+    <PackageId>dotnet-wrapped</PackageId>
+    <Version>0.11.0</Version>
+    <Authors>Adam Shirt</Authors>
+    <Description>Local-first year-in-code report and shareable SVG card for your Git repositories, built with AnyCLI and backed by SQLite.</Description>
+    <PackageTags>git;cli;dotnet-tool;sqlite;developer-tools</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Cascadia Code (OFL 1.1) is embedded into the SVG so cards render the same everywhere. -->
+    <EmbeddedResource Include="Assets/Fonts/cascadia-code-latin-400-normal.woff2"
+                      LogicalName="DotnetWrapped.Fonts.CascadiaCode-Regular.woff2" />
+    <EmbeddedResource Include="Assets/Fonts/cascadia-code-latin-700-normal.woff2"
+                      LogicalName="DotnetWrapped.Fonts.CascadiaCode-Bold.woff2" />
+    <None Include="Assets/Fonts/LICENSE.txt" Pack="true" PackagePath="licenses/CascadiaCode-OFL.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DotnetWrapped.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AnyCli" Version="2.1.3" />
+    <PackageReference Include="AnyCli.SpectreConsole" Version="2.1.3" />
+    <PackageReference Include="Microsoft.CodeAnalysis.ResxSourceGenerator"
+                      Version="5.0.0-1.25277.114"
+                      PrivateAssets="all" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+  </ItemGroup>
+
+  <!-- Generate BuildInfo.Version from the MSBuild Version property so the CLI version and package never drift. -->
+  <Target Name="GenerateVersionFile" BeforeTargets="BeforeBuild">
+    <ItemGroup>
+      <VersionFileLine Include="internal static class BuildInfo" />
+      <VersionFileLine Include="{" />
+      <VersionFileLine Include="    public const string Version = &quot;$(Version)&quot;%3B" />
+      <VersionFileLine Include="}" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)BuildInfo.g.cs" Lines="@(VersionFileLine)" Overwrite="true" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)BuildInfo.g.cs" />
+    </ItemGroup>
+  </Target>
+</Project>

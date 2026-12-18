@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="ScanCommandDescription" xml:space="preserve">
+    <value>Indexar repositórios Git locais no SQLite</value>
+  </data>
+  <data name="ShowCommandDescription" xml:space="preserve">
+    <value>Mostrar seu ano em código</value>
+  </data>
+  <data name="CardCommandDescription" xml:space="preserve">
+    <value>Exportar um card SVG para compartilhar</value>
+  </data>
+  <data name="ReposCommandDescription" xml:space="preserve">
+    <value>Listar os repositórios indexados</value>
+  </data>
+  <data name="ScanPathDescription" xml:space="preserve">
+    <value>Pasta em que serão buscados repositórios Git (padrão: diretório atual)</value>
+  </data>
+  <data name="ScanMaxDepthDescription" xml:space="preserve">
+    <value>Número de níveis de pasta a percorrer em busca de repositórios</value>
+  </data>
+  <data name="ScanAuthorsDescription" xml:space="preserve">
+    <value>Indexar somente os commits deste endereço de e-mail do autor (repetível). Por padrão, é usado o e-mail Git configurado em cada repositório</value>
+  </data>
+  <data name="ScanExcludesDescription" xml:space="preserve">
+    <value>Padrões glob de arquivos extras a excluir da contagem de linhas (repetível)</value>
+  </data>
+  <data name="ScanFullDescription" xml:space="preserve">
+    <value>Reler todo o histórico do Git em vez de apenas os commits desde a última verificação</value>
+  </data>
+  <data name="ReportYearDescription" xml:space="preserve">
+    <value>Ano a exibir (padrão: ano atual)</value>
+  </data>
+  <data name="ReportAllTimeDescription" xml:space="preserve">
+    <value>Incluir todos os commits indexados em vez de um único ano</value>
+  </data>
+  <data name="ReportAuthorDescription" xml:space="preserve">
+    <value>Incluir somente os commits deste endereço de e-mail do autor (repetível)</value>
+  </data>
+  <data name="ReportRepositoryDescription" xml:space="preserve">
+    <value>Incluir somente os repositórios cujo nome contém este texto</value>
+  </data>
+  <data name="CardOutputDescription" xml:space="preserve">
+    <value>Caminho do arquivo SVG de saída (padrão: dotnetwrapped-&lt;year&gt;.svg no diretório atual)</value>
+  </data>
+  <data name="ReposFullPathsDescription" xml:space="preserve">
+    <value>Mostrar os caminhos completos dos repositórios em vez de caminhos abreviados com ~/</value>
+  </data>
+  <data name="OperationCancelled" xml:space="preserve">
+    <value>Operação cancelada</value>
+  </data>
+</root>

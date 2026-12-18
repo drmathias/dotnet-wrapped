@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DotnetWrapped/DotnetWrapped.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DotnetWrapped.Tests/DotnetWrapped.Tests.csproj" />
+  </Folder>
+</Solution>
