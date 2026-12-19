@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - macos-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Show .NET information
+        run: dotnet --info
+
+      - name: Restore
+        run: dotnet restore DotnetWrapped.slnx
+
+      - name: Test
+        run: dotnet test DotnetWrapped.slnx --configuration Release --no-restore
+
+      - name: Pack
+        run: dotnet pack src/DotnetWrapped/DotnetWrapped.csproj --configuration Release --no-restore --output artifacts/nupkg
+
+      - name: Smoke test packed tool
+        shell: pwsh
+        run: ./eng/smoke-test.ps1
