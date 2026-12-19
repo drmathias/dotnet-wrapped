@@ -39,6 +39,12 @@ public sealed class EndToEndTests
 
         Assert.Contains("2026 in code", svg);
         Assert.Contains("dotnet wrapped --year 2026", svg);
+        Assert.Contains("dotnet tool install --global dotnet-wrapped", svg);
+        Assert.True(
+            svg.IndexOf("dotnet tool install --global dotnet-wrapped", StringComparison.Ordinal)
+            < svg.IndexOf("dotnet wrapped --year 2026", StringComparison.Ordinal),
+            "Install command should appear above the run command in the card header.");
+        Assert.DoesNotContain("--version", svg);
         Assert.Contains("Repositories", svg);
         Assert.Contains("Highlights", svg);
         Assert.Contains("Favourite hour", svg);

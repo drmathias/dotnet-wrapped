@@ -42,14 +42,21 @@ public static class SvgCardRenderer
         builder.AppendLine("  </defs>");
         builder.AppendLine($"""  <rect width="1200" height="630" fill="{Background}"/>""");
 
-        // Terminal prompt header
-        const double promptBaseline = 46;
-        AddText(builder, 56, promptBaseline, "$", Accent, 16, bold: true);
-        AddText(builder, 56 + EstimateWidth("$", 16) + 8, promptBaseline, command, Muted, 16);
-        AddHairline(builder, 56, 68, 1144, 68);
+        // Terminal prompt header: install first, then the run command.
+        const double promptFontSize = 16;
+        const double promptGap = 8;
+        const double promptX = 56;
+        var commandX = promptX + EstimateWidth("$", promptFontSize) + promptGap;
+        const string installCommand = "dotnet tool install --global dotnet-wrapped";
+
+        AddText(builder, promptX, 34, "$", Accent, promptFontSize, bold: true);
+        AddText(builder, commandX, 34, installCommand, Muted, promptFontSize);
+        AddText(builder, promptX, 56, "$", Accent, promptFontSize, bold: true);
+        AddText(builder, commandX, 56, command, Muted, promptFontSize);
+        AddHairline(builder, 56, 76, 1144, 76);
 
         // Title
-        AddText(builder, 56, 128, title, Primary, 44, bold: true);
+        AddText(builder, 56, 132, title, Primary, 44, bold: true);
 
         // Primary numbers
         DrawHero(builder, report);
