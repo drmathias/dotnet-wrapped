@@ -37,6 +37,35 @@ public sealed class HelpAndLocalizationTests
     }
 
     [Fact]
+    public async Task RootHelp_ShowsFigletBannerDescriptionAndAnyCliLink()
+    {
+        using var workspace = new TestWorkspace();
+        using var provider = DotnetWrappedApp.BuildServices(workspace.DatabasePath);
+
+        var result = await TestCli.RunAsync(provider, "--help");
+
+        Assert.Equal(0, result.ExitCode);
+        Assert.Contains("__| |   ___   | |_", result.Output);
+        Assert.Contains("Your local Git history as a year-in-code report and shareable card.", result.Output);
+        Assert.Contains("Built with AnyCLI.", result.Output);
+        Assert.Contains("https://drmathias.github.io/anycli/", result.Output);
+    }
+
+    [Fact]
+    public async Task CommandHelp_DoesNotRepeatRootBannerOrFooter()
+    {
+        using var workspace = new TestWorkspace();
+        using var provider = DotnetWrappedApp.BuildServices(workspace.DatabasePath);
+
+        var result = await TestCli.RunAsync(provider, "card", "--help");
+
+        Assert.Equal(0, result.ExitCode);
+        Assert.DoesNotContain("__| |   ___   | |_", result.Output);
+        Assert.DoesNotContain("Your local Git history as a year-in-code report and shareable card.", result.Output);
+        Assert.DoesNotContain("Built with AnyCLI.", result.Output);
+    }
+
+    [Fact]
     public void HelpDescriptions_CultureFiles_HaveMatchingKeysAndPlaceholders()
     {
         string[] cultures = ["fr", "de", "es", "pt-BR", "it", "nl"];

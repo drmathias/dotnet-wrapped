@@ -40,7 +40,7 @@ public static class DotnetWrappedApp
             .ConfigureSpectreConsole(spectreOptions ?? new SpectreConsoleOptions())
             .ConfigureHelp(help => help
                 .UseLocalizedTextResources(HelpDescriptions.ResourceManager)
-                .UseSpectreHelpRenderer())
+                .UseRenderer(context => new WrappedHelpRenderer(context)))
             .ConfigureErrorHandling(errors => errors
                 .UseSpectreErrorWriter()
                 .UseExitCode(DotnetWrappedExitCode.CommandLineError))
