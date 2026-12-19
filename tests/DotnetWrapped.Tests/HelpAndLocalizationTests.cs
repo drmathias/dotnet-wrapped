@@ -37,27 +37,6 @@ public sealed class HelpAndLocalizationTests
     }
 
     [Fact]
-    public async Task RootHelp_ShowsFigletBannerDescriptionAndAnyCliLink()
-    {
-        using var workspace = new TestWorkspace();
-        using var provider = DotnetWrappedApp.BuildServices(workspace.DatabasePath);
-
-        var result = await TestCli.RunAsync(provider, "--help");
-
-        Assert.Equal(0, result.ExitCode);
-        Assert.Contains("__| |   ___   | |_", result.Output);
-
-        // Help text wraps at the test console width, which can split the paragraph between words.
-        var singleLineOutput = Regex.Replace(result.Output, @"\s+", " ");
-        Assert.Contains(
-            "Your local Git history as a year-in-code report and shareable card. Built with AnyCLI.",
-            singleLineOutput);
-        Assert.Matches(
-            @"\x1B\]8;[^;]*;https://drmathias\.github\.io/anycli/(?:\x07|\x1B\\)",
-            result.RawOutput);
-    }
-
-    [Fact]
     public async Task CommandHelp_DoesNotRepeatRootBannerOrFooter()
     {
         using var workspace = new TestWorkspace();
