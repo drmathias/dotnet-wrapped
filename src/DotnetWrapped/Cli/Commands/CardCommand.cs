@@ -67,12 +67,12 @@ public sealed partial class CardCommand(
 
         try
         {
-            await database.Database.EnsureCreatedAsync(cancellationToken);
+            await DatabaseSchema.EnsureCreatedAsync(database, cancellationToken);
             var report = await reports.BuildAsync(request, cancellationToken);
 
             if (report.CommitCount == 0)
             {
-                error.MarkupLine("[red]No commits found for that period, so there is nothing to put on a card.[/]");
+                error.MarkupLine($"[{WrappedPalette.Negative}]No commits found for that period, so there is nothing to put on a card.[/]");
                 return DotnetWrappedExitCode.Failure;
             }
 
@@ -88,13 +88,13 @@ public sealed partial class CardCommand(
             var svg = SvgCardRenderer.Render(report);
             await File.WriteAllTextAsync(outputPath, svg, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), cancellationToken);
 
-            output.MarkupLineInterpolated($"[green]Wrote[/] [white]{Markup.Escape(PathTools.CompactHome(outputPath))}[/]");
-            output.MarkupLine($"[grey]{report.CommitCount.ToString("N0", CultureInfo.InvariantCulture)} commits · {report.ActiveRepositoryCount} repos · {report.ActiveDays} active days[/]");
+            output.MarkupLineInterpolated($"[{WrappedPalette.Positive}]Wrote[/] [{WrappedPalette.Primary}]{Markup.Escape(PathTools.CompactHome(outputPath))}[/]");
+            output.MarkupLine($"[{WrappedPalette.Muted}]{report.CommitCount.ToString("N0", CultureInfo.InvariantCulture)} commits · {report.ActiveRepositoryCount} repos · {report.ActiveDays} active days[/]");
             return DotnetWrappedExitCode.Success;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            error.MarkupLineInterpolated($"[red]Could not write the card:[/] {Markup.Escape(exception.Message)}");
+            error.MarkupLineInterpolated($"[{WrappedPalette.Negative}]Could not write the card:[/] {Markup.Escape(exception.Message)}");
             return DotnetWrappedExitCode.Failure;
         }
     }

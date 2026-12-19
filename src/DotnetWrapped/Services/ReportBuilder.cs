@@ -18,6 +18,15 @@ public sealed record DayStat(DateOnly Date, int Commits);
 
 public sealed record FrameworkStat(string Framework, int Projects);
 
+public sealed record LineSurvivalStat(int SurvivingLines, int AddedLines)
+{
+    public double Percentage => AddedLines <= 0
+        ? 0
+        : Math.Clamp(100.0 * SurvivingLines / AddedLines, 0, 100);
+
+    public int RoundedPercentage => (int)Math.Round(Percentage, MidpointRounding.AwayFromZero);
+}
+
 public sealed record WrappedReport(
     string PeriodLabel,
     int? Year,
@@ -35,7 +44,9 @@ public sealed record WrappedReport(
     IReadOnlyList<FileStat> TopFiles,
     int ProjectCount,
     int TestProjectCount,
-    IReadOnlyList<FrameworkStat> Frameworks);
+    IReadOnlyList<FrameworkStat> Frameworks,
+    ActivityCalendar? Calendar,
+    LineSurvivalStat? Survival);
 
 public sealed class ReportBuilder(WrappedDbContext database)
 {
@@ -125,7 +136,9 @@ public sealed class ReportBuilder(WrappedDbContext database)
                 [],
                 emptyProjects.Count,
                 emptyProjects.Count(project => project.IsTestProject),
-                emptyFrameworks);
+                emptyFrameworks,
+                null,
+                null);
         }
 
         var activeRepositoryIds = commits.Select(item => item.Commit.RepositoryId).Distinct().ToArray();
@@ -191,6 +204,17 @@ public sealed class ReportBuilder(WrappedDbContext database)
 
         var activeRepositoryIdSet = activeRepositoryIds.ToHashSet();
         var (projects, frameworks) = await BuildProjectStatsAsync(repositoryFilter, activeRepositoryIdSet, cancellationToken);
+        var survival = await BuildSurvivalAsync(
+            commits.Select(item => item.Commit).ToArray(),
+            cancellationToken);
+
+        var calendarYear = year ?? commits.Max(item => item.LocalTime.Year);
+        var calendarDays = commits
+            .Where(item => item.LocalTime.Year == calendarYear)
+            .GroupBy(item => DateOnly.FromDateTime(item.LocalTime.DateTime))
+            .Select(group => new DayStat(group.Key, group.Count()))
+            .OrderBy(day => day.Date)
+            .ToArray();
 
         return new WrappedReport(
             FormatPeriodLabel(year),
@@ -209,7 +233,58 @@ public sealed class ReportBuilder(WrappedDbContext database)
             topFiles,
             projects.Count,
             projects.Count(project => project.IsTestProject),
-            frameworks);
+            frameworks,
+            new ActivityCalendar(calendarYear, calendarDays),
+            survival);
+    }
+
+    private async Task<LineSurvivalStat?> BuildSurvivalAsync(
+        IReadOnlyCollection<CommitRow> commits,
+        CancellationToken cancellationToken)
+    {
+        var analyzedRepositoryIds = await database.SurvivalSnapshots
+            .AsNoTracking()
+            .Select(snapshot => snapshot.RepositoryId)
+            .ToHashSetAsync(cancellationToken);
+
+        if (analyzedRepositoryIds.Count == 0)
+        {
+            return null;
+        }
+
+        var analyzedCommits = commits
+            .Where(commit => analyzedRepositoryIds.Contains(commit.RepositoryId))
+            .ToArray();
+        var addedLines = analyzedCommits.Sum(commit => commit.Additions);
+        if (addedLines <= 0)
+        {
+            return null;
+        }
+
+        var selectedKeys = analyzedCommits
+            .Select(commit => (commit.RepositoryId, commit.Sha))
+            .ToHashSet();
+        var repositoryIds = selectedKeys
+            .Select(key => key.RepositoryId)
+            .Distinct()
+            .ToArray();
+
+        var blameRows = await database.FileBlameLines
+            .AsNoTracking()
+            .Where(line => repositoryIds.Contains(line.FileBlame.RepositoryId))
+            .Select(line => new
+            {
+                line.FileBlame.RepositoryId,
+                line.CommitSha,
+                line.Lines,
+            })
+            .ToListAsync(cancellationToken);
+
+        var survivingLines = blameRows
+            .Where(row => selectedKeys.Contains((row.RepositoryId, row.CommitSha)))
+            .Sum(row => row.Lines);
+
+        return new LineSurvivalStat(survivingLines, addedLines);
     }
 
     private async Task<IReadOnlyList<FileStat>> BuildTopFileStatsAsync(

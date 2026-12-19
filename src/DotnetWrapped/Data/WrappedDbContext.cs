@@ -14,6 +14,12 @@ public sealed class WrappedDbContext(DbContextOptions<WrappedDbContext> options)
 
     public DbSet<DotnetProject> DotnetProjects => Set<DotnetProject>();
 
+    public DbSet<SurvivalSnapshot> SurvivalSnapshots => Set<SurvivalSnapshot>();
+
+    public DbSet<FileBlame> FileBlames => Set<FileBlame>();
+
+    public DbSet<FileBlameLine> FileBlameLines => Set<FileBlameLine>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Repository>(entity =>
@@ -62,6 +68,39 @@ public sealed class WrappedDbContext(DbContextOptions<WrappedDbContext> options)
             entity.HasOne(project => project.Repository)
                 .WithMany(repository => repository.Projects)
                 .HasForeignKey(project => project.RepositoryId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SurvivalSnapshot>(entity =>
+        {
+            entity.HasKey(snapshot => snapshot.RepositoryId);
+            entity.Property(snapshot => snapshot.HeadSha).HasMaxLength(64).IsRequired();
+            entity.HasOne(snapshot => snapshot.Repository)
+                .WithOne()
+                .HasForeignKey<SurvivalSnapshot>(snapshot => snapshot.RepositoryId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<FileBlame>(entity =>
+        {
+            entity.HasKey(blame => blame.Id);
+            entity.Property(blame => blame.Path).HasMaxLength(2048).IsRequired();
+            entity.Property(blame => blame.BlobSha).HasMaxLength(64).IsRequired();
+            entity.HasIndex(blame => new { blame.RepositoryId, blame.Path, blame.BlobSha }).IsUnique();
+            entity.HasOne(blame => blame.Repository)
+                .WithMany()
+                .HasForeignKey(blame => blame.RepositoryId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<FileBlameLine>(entity =>
+        {
+            entity.HasKey(line => line.Id);
+            entity.Property(line => line.CommitSha).HasMaxLength(64).IsRequired();
+            entity.HasIndex(line => line.CommitSha);
+            entity.HasOne(line => line.FileBlame)
+                .WithMany(blame => blame.Lines)
+                .HasForeignKey(line => line.FileBlameId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }

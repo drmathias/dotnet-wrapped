@@ -60,14 +60,14 @@ public sealed partial class ShowCommand(
 
         try
         {
-            await database.Database.EnsureCreatedAsync(cancellationToken);
+            await DatabaseSchema.EnsureCreatedAsync(database, cancellationToken);
             var report = await reports.BuildAsync(request, cancellationToken);
             WrappedReportRenderer.Render(output, report);
             return DotnetWrappedExitCode.Success;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            error.MarkupLineInterpolated($"[red]Could not build the report:[/] {Markup.Escape(exception.Message)}");
+            error.MarkupLineInterpolated($"[{WrappedPalette.Negative}]Could not build the report:[/] {Markup.Escape(exception.Message)}");
             return DotnetWrappedExitCode.Failure;
         }
     }

@@ -23,7 +23,7 @@ internal static class ReportRequestFactory
 
             if (year < 2000 || year > 2100)
             {
-                error.MarkupLine("[red]--year must be between 2000 and 2100, or use --all-time.[/]");
+                error.MarkupLine($"[{WrappedPalette.Negative}]--year must be between 2000 and 2100, or use --all-time.[/]");
                 return null;
             }
         }

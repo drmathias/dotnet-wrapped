@@ -75,6 +75,7 @@ public static class DotnetWrappedApp
         // Scoped services live for exactly one AnyCLI command run.
         services.AddScoped<RepoDiscovery>();
         services.AddScoped<ProjectScanner>();
+        services.AddScoped<SurvivalAnalyzer>();
         services.AddScoped<GitIndexer>();
         services.AddScoped<ReportBuilder>();
 

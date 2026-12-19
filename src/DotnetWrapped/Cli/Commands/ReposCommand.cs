@@ -35,7 +35,7 @@ public sealed partial class ReposCommand(
 
         try
         {
-            await database.Database.EnsureCreatedAsync(cancellationToken);
+            await DatabaseSchema.EnsureCreatedAsync(database, cancellationToken);
 
             var repositories = await database.Repositories
                 .AsNoTracking()
@@ -52,14 +52,14 @@ public sealed partial class ReposCommand(
 
             if (repositories.Count == 0)
             {
-                output.MarkupLine("[yellow]No repositories indexed yet.[/]");
-                output.MarkupLine("[grey]Run [white]dotnet wrapped scan <folder>[/] to build the index.[/]");
+                output.MarkupLine($"[{WrappedPalette.Accent}]No repositories indexed yet.[/]");
+                output.MarkupLine($"[{WrappedPalette.Muted}]Run [{WrappedPalette.Primary}]dotnet wrapped scan <folder>[/] to build the index.[/]");
                 return DotnetWrappedExitCode.Success;
             }
 
             var table = new Table()
                 .Border(TableBorder.Rounded)
-                .BorderStyle(new Style(Color.Grey))
+                .BorderStyle(new Style(Color.FromHex(WrappedPalette.Rule)))
                 .AddColumn("Repository")
                 .AddColumn(new TableColumn("Commits").RightAligned())
                 .AddColumn(new TableColumn("Projects").RightAligned())
@@ -71,19 +71,21 @@ public sealed partial class ReposCommand(
                     ? repository.Path
                     : PathTools.CompactHome(repository.Path);
                 table.AddRow(
-                    $"[bold]{Markup.Escape(repository.Name)}[/]\n[grey]{Markup.Escape(PathTools.Truncate(displayPath, 44))}[/]",
-                    repository.Commits.ToString("N0", CultureInfo.InvariantCulture),
-                    repository.Projects == 0 ? "[grey]0[/]" : repository.Projects.ToString("N0", CultureInfo.InvariantCulture),
-                    $"[grey]{repository.LastScannedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}[/]");
+                    $"[bold {WrappedPalette.Primary}]{Markup.Escape(repository.Name)}[/]\n[{WrappedPalette.Muted}]{Markup.Escape(PathTools.Truncate(displayPath, 44))}[/]",
+                    $"[{WrappedPalette.Primary}]{repository.Commits.ToString("N0", CultureInfo.InvariantCulture)}[/]",
+                    repository.Projects == 0
+                        ? $"[{WrappedPalette.Muted}]0[/]"
+                        : $"[{WrappedPalette.Primary}]{repository.Projects.ToString("N0", CultureInfo.InvariantCulture)}[/]",
+                    $"[{WrappedPalette.Muted}]{repository.LastScannedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}[/]");
             }
 
             output.Write(table);
-            output.MarkupLineInterpolated($"[grey]{repositories.Count} repositories · {repositories.Sum(repository => repository.Commits).ToString("N0", CultureInfo.InvariantCulture)} indexed commits · {repositories.Sum(repository => repository.Projects).ToString("N0", CultureInfo.InvariantCulture)} .NET projects[/]");
+            output.MarkupLineInterpolated($"[{WrappedPalette.Muted}]{repositories.Count} repositories · {repositories.Sum(repository => repository.Commits).ToString("N0", CultureInfo.InvariantCulture)} indexed commits · {repositories.Sum(repository => repository.Projects).ToString("N0", CultureInfo.InvariantCulture)} .NET projects[/]");
             return DotnetWrappedExitCode.Success;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            error.MarkupLineInterpolated($"[red]Could not list repositories:[/] {Markup.Escape(exception.Message)}");
+            error.MarkupLineInterpolated($"[{WrappedPalette.Negative}]Could not list repositories:[/] {Markup.Escape(exception.Message)}");
             return DotnetWrappedExitCode.Failure;
         }
     }

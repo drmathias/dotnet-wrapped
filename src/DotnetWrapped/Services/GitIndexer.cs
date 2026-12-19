@@ -38,6 +38,7 @@ public sealed class GitIndexer(
     WrappedDbContext database,
     RepoDiscovery discovery,
     ProjectScanner projectScanner,
+    SurvivalAnalyzer survivalAnalyzer,
     TimeProvider clock)
 {
     private const string RecordSeparator = "\u001e";
@@ -327,6 +328,8 @@ public sealed class GitIndexer(
         }));
 
         await database.SaveChangesAsync(cancellationToken);
+
+        await survivalAnalyzer.RefreshAsync(database, repository, fullRescan || identityChanged, cancellationToken);
 
         return (
             new RepoScanResult(

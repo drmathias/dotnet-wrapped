@@ -14,17 +14,25 @@ public static class SvgCardRenderer
 
     private static readonly string EmbeddedFontStyles = BuildEmbeddedFontStyles();
 
-    private const string Background = "#0e0e0e";
-    private const string Primary = "#e6e6e6";
-    private const string Muted = "#8c8c8c";
-    private const string Rule = "#2a2a2a";
-    private const string Accent = "#4f9cf9";
-    private const string Positive = "#5fd75f";
-    private const string Negative = "#ff5f5f";
-    private const string BarEmpty = "#262626";
-
+    private const string Background = WrappedPalette.Background;
+    private const string Primary = WrappedPalette.Primary;
+    private const string Muted = WrappedPalette.Muted;
+    private const string Rule = WrappedPalette.Rule;
+    private const string Accent = WrappedPalette.Accent;
+    private const string Positive = WrappedPalette.Positive;
+    private const string Negative = WrappedPalette.Negative;
+    private const string BarEmpty = WrappedPalette.BarEmpty;
     private const string RepositoryUrl = "https://github.com/drmathias/dotnet-wrapped";
     private const double MonospaceCharRatio = 0.6;
+
+    private static readonly string[] HeatmapColors =
+    [
+        WrappedPalette.BarEmpty,
+        "#1d3554",
+        "#28527f",
+        "#3676bd",
+        WrappedPalette.Accent,
+    ];
 
     public static string Render(WrappedReport report)
     {
@@ -56,10 +64,13 @@ public static class SvgCardRenderer
         AddHairline(builder, 56, 76, 1144, 76);
 
         // Title
-        AddText(builder, 56, 132, title, Primary, 44, bold: true);
+        AddText(builder, 56, 126, title, Primary, 44, bold: true);
 
         // Primary numbers
         DrawHero(builder, report);
+
+        // Activity heatmap and line survival
+        DrawActivity(builder, report);
 
         // Main data columns
         DrawRepositories(builder, report);
@@ -76,8 +87,8 @@ public static class SvgCardRenderer
 
     private static void DrawHero(StringBuilder builder, WrappedReport report)
     {
-        const double valueBaseline = 198;
-        const double labelBaseline = 222;
+        const double valueBaseline = 187;
+        const double labelBaseline = 211;
         const double valueSize = 36;
         const double labelSize = 15;
 
@@ -111,12 +122,12 @@ public static class SvgCardRenderer
     private static void DrawRepositories(StringBuilder builder, WrappedReport report)
     {
         const double columnX = 56;
-        const double headerBaseline = 288;
-        const double firstRowBaseline = 322;
-        const double rowHeight = 30;
+        const double headerBaseline = 392;
+        const double firstRowBaseline = 424;
+        const double rowHeight = 26;
         const double barX = 338;
         const double commitsRightX = 690;
-        const double rowFontSize = 17;
+        const double rowFontSize = 16;
         const int totalCells = 18;
         var cellWidth = rowFontSize * MonospaceCharRatio;
 
@@ -156,13 +167,119 @@ public static class SvgCardRenderer
         }
     }
 
+    private static void DrawActivity(StringBuilder builder, WrappedReport report)
+    {
+        const double headerBaseline = 254;
+        const double gridTop = 264;
+        const double cellSize = 9;
+        const double cellGap = 2;
+        const double step = cellSize + cellGap;
+        const double gridX = 76;
+
+        if (report.Calendar is null)
+        {
+            return;
+        }
+
+        var grid = HeatmapGridBuilder.Build(report.Calendar);
+        var gridHeight = 7 * cellSize + 6 * cellGap;
+        var gridRight = gridX + grid.WeekCount * step - cellGap;
+
+        AddText(builder, 56, headerBaseline, $"Activity · {grid.Year}", Accent, 15, bold: true);
+
+        // Month labels
+        foreach (var month in grid.Months)
+        {
+            AddText(
+                builder,
+                gridX + month.Week * step,
+                gridTop + gridHeight + 14,
+                month.Label,
+                Muted,
+                10);
+        }
+
+        // Weekday labels
+        string[] weekdayLabels = ["", "Mon", "", "Wed", "", "Fri", ""];
+        for (var row = 0; row < 7; row++)
+        {
+            if (weekdayLabels[row].Length == 0)
+            {
+                continue;
+            }
+
+            AddText(builder, 56, gridTop + row * step + 8, weekdayLabels[row], Muted, 10);
+        }
+
+        // Heatmap cells
+        for (var week = 0; week < grid.WeekCount; week++)
+        {
+            for (var dayOfWeek = 0; dayOfWeek < 7; dayOfWeek++)
+            {
+                var cell = grid[week, dayOfWeek];
+                if (cell is null)
+                {
+                    continue;
+                }
+
+                var x = gridX + week * step;
+                var y = gridTop + dayOfWeek * step;
+                builder.AppendLine(
+                    $"  <rect class=\"heatmap-cell\" x=\"{F(x)}\" y=\"{F(y)}\" width=\"{F(cellSize)}\" height=\"{F(cellSize)}\" rx=\"1.5\" fill=\"{HeatmapColors[cell.Level]}\"/>");
+            }
+        }
+
+        // Legend on the activity header row
+        const double legendFontSize = 10;
+        const double legendSquare = 8;
+        const double legendGap = 2;
+        var legendSquareWidth = HeatmapColors.Length * legendSquare + (HeatmapColors.Length - 1) * legendGap;
+        var legendWidth = EstimateWidth("Less", legendFontSize) + 6 + legendSquareWidth + 6 + EstimateWidth("More", legendFontSize);
+        var legendX = gridRight - legendWidth;
+        AddText(builder, legendX, headerBaseline, "Less", Muted, legendFontSize);
+        legendX += EstimateWidth("Less", legendFontSize) + 6;
+        for (var index = 0; index < HeatmapColors.Length; index++)
+        {
+            builder.AppendLine(
+                $"  <rect x=\"{F(legendX + index * (legendSquare + legendGap))}\" y=\"{F(headerBaseline - 8)}\" width=\"{F(legendSquare)}\" height=\"{F(legendSquare)}\" rx=\"1.5\" fill=\"{HeatmapColors[index]}\"/>");
+        }
+
+        legendX += legendSquareWidth + 6;
+        AddText(builder, legendX, headerBaseline, "More", Muted, legendFontSize);
+
+        DrawSurvival(builder, report, headerBaseline);
+    }
+
+    private static void DrawSurvival(StringBuilder builder, WrappedReport report, double headerBaseline)
+    {
+        const double x = 748;
+
+        AddText(builder, x, headerBaseline, "Code survival", Accent, 15, bold: true);
+        if (report.Survival is not { AddedLines: > 0 } survival)
+        {
+            AddText(builder, x, 302, "—", Primary, 36, bold: true);
+            AddText(builder, x, 324, "Re-scan to analyze line history", Muted, 13);
+            return;
+        }
+
+        AddText(builder, x, 302, $"{survival.RoundedPercentage}%", Primary, 36, bold: true);
+        AddText(
+            builder,
+            x,
+            324,
+            $"{Number(survival.SurvivingLines)} of {Number(survival.AddedLines)} lines still in HEAD",
+            Muted,
+            13);
+    }
+
     private static void DrawHighlights(StringBuilder builder, WrappedReport report)
     {
         const double labelX = 748;
-        const double valueX = 912;
-        const double headerBaseline = 288;
-        const double firstRowBaseline = 322;
-        const double rowHeight = 30;
+        const double valueX = 910;
+        const double headerBaseline = 392;
+        const double firstRowBaseline = 424;
+        const double rowHeight = 26;
+        const int maxValueCharacters = 25;
 
         AddText(builder, labelX, headerBaseline, "Highlights", Accent, 15, bold: true);
 
@@ -172,7 +289,7 @@ public static class SvgCardRenderer
         {
             ("Most-edited file", topFile is null
                 ? "—"
-                : $"{PathTools.Truncate(Path.GetFileName(topFile.Path), 24)} ({topFile.Edits} edits)"),
+                : $"{Path.GetFileName(topFile.Path)} ({topFile.Edits} edits)"),
             (".NET corner", report.ProjectCount == 0
                 ? "—"
                 : $"{Number(report.ProjectCount)} projects ({Number(report.TestProjectCount)} test)"),
@@ -188,8 +305,8 @@ public static class SvgCardRenderer
         for (var index = 0; index < highlights.Length; index++)
         {
             var baseline = firstRowBaseline + index * rowHeight;
-            AddText(builder, labelX, baseline, highlights[index].Label, Muted, 15);
-            AddText(builder, valueX, baseline, highlights[index].Value, Primary, 16);
+            AddText(builder, labelX, baseline, highlights[index].Label, Muted, 14);
+            AddText(builder, valueX, baseline, PathTools.Truncate(highlights[index].Value, maxValueCharacters), Primary, 15);
         }
     }
 
