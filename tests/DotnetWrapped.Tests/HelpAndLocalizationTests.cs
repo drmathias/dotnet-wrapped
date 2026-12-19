@@ -46,9 +46,15 @@ public sealed class HelpAndLocalizationTests
 
         Assert.Equal(0, result.ExitCode);
         Assert.Contains("__| |   ___   | |_", result.Output);
-        Assert.Contains("Your local Git history as a year-in-code report and shareable card.", result.Output);
-        Assert.Contains("Built with AnyCLI.", result.Output);
-        Assert.Contains("https://drmathias.github.io/anycli/", result.Output);
+
+        // Help text wraps at the test console width, which can split the paragraph between words.
+        var singleLineOutput = Regex.Replace(result.Output, @"\s+", " ");
+        Assert.Contains(
+            "Your local Git history as a year-in-code report and shareable card. Built with AnyCLI.",
+            singleLineOutput);
+        Assert.Matches(
+            @"\x1B\]8;[^;]*;https://drmathias\.github\.io/anycli/(?:\x07|\x1B\\)",
+            result.RawOutput);
     }
 
     [Fact]

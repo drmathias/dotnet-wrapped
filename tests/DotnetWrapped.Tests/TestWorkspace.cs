@@ -179,6 +179,7 @@ internal sealed class TestRepository(string path)
 internal static partial class TestCli
 {
     private static readonly Regex AnsiRegex = GetAnsiRegex();
+    private static readonly Regex OscRegex = GetOscRegex();
 
     public static async Task<CliRunResult> RunAsync(IServiceProvider provider, params string[] arguments)
     {
@@ -188,12 +189,19 @@ internal static partial class TestCli
         return new CliRunResult(
             exitCode,
             StripAnsi(harness.OutputText),
-            StripAnsi(harness.ErrorText));
+            StripAnsi(harness.ErrorText),
+            harness.OutputText);
     }
 
-    public static string StripAnsi(string value) => AnsiRegex.Replace(value, string.Empty);
+    public static string StripAnsi(string value) =>
+        OscRegex.Replace(AnsiRegex.Replace(value, string.Empty), string.Empty);
+
     [GeneratedRegex(@"\x1B\[[0-9;?]*[ -/]*[@-~]", RegexOptions.Compiled)]
     private static partial Regex GetAnsiRegex();
+
+    // OSC sequences carry terminal hyperlinks; strip them so visible text stays contiguous.
+    [GeneratedRegex(@"\x1B\][^\x07\x1B]*(?:\x07|\x1B\\)", RegexOptions.Compiled)]
+    private static partial Regex GetOscRegex();
 }
 
-internal sealed record CliRunResult(int ExitCode, string Output, string Error);
+internal sealed record CliRunResult(int ExitCode, string Output, string Error, string RawOutput = "");
