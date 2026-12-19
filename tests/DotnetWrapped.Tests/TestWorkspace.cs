@@ -105,9 +105,27 @@ internal sealed class TestWorkspace : IDisposable
     {
         try
         {
+            if (!Directory.Exists(RootPath))
+            {
+                return;
+            }
+
+            // Git marks object files read-only on Windows, which blocks recursive delete.
+            foreach (var file in Directory.EnumerateFiles(RootPath, "*", SearchOption.AllDirectories))
+            {
+                try
+                {
+                    File.SetAttributes(file, FileAttributes.Normal);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    // Continue clearing the remaining files before attempting deletion.
+                }
+            }
+
             Directory.Delete(RootPath, recursive: true);
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             // Best effort cleanup for temp files still held by SQLite.
         }
