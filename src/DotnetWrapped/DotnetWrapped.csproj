@@ -13,7 +13,7 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>dotnet-wrapped</ToolCommandName>
     <PackageId>dotnet-wrapped</PackageId>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Authors>Adam Shirt</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Description>Local-first year-in-code report and shareable SVG card for your Git repositories, built with AnyCLI and backed by SQLite.</Description>
